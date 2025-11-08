@@ -10,6 +10,7 @@ public class TextureLoader {
         try {
             return new Texture(Gdx.files.internal(path));
         } catch (GdxRuntimeException e) {
+            Gdx.app.error(tag, "Failed to load texture " + path, e);
             throw e;
         }
     }
