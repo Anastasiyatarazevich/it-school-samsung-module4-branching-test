@@ -14,6 +14,17 @@ public class GameSettings {
     public static final float SCREEN_HEIGHT = Gdx.graphics.getHeight() / baseRatio;
 
     public static final String SKIN_PATH = "skin/skin.json";
+    private static final String LOCALIZATION_BUNDLE_PATH = "localization/bundle";
 
+    public static I18NBundle localizationBundle;
+
+    static {
+        try {
+            localizationBundle = I18NBundle.createBundle(Gdx.files.internal(LOCALIZATION_BUNDLE_PATH));
+        } catch (GdxRuntimeException e) {
+            Gdx.app.error("GameSettings", "Failed to load localization bundle: "+ LOCALIZATION_BUNDLE_PATH, e);
+            throw e;
+        }
+    }
 
 }
