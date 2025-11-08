@@ -1,6 +1,5 @@
 package ru.samsung.gamestudio.ui.components;
 
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.Batch;
@@ -14,6 +13,8 @@ import com.badlogic.gdx.utils.Disposable;
 import static ru.samsung.gamestudio.game.GameResources.*;
 import static ru.samsung.gamestudio.game.GameSettings.SCREEN_HEIGHT;
 import static ru.samsung.gamestudio.game.GameSettings.SCREEN_WIDTH;
+
+import ru.samsung.gamestudio.utils.TextureLoader;
 
 public class LiveBackground extends Group implements Disposable {
 
@@ -32,7 +33,7 @@ public class LiveBackground extends Group implements Disposable {
     private final float CLOUD_SPEED_RATIO = 7;
 
     public LiveBackground() {
-        Texture reflectionsTileset = new Texture(Gdx.files.internal(REFLECTIONS_TILESET_PATH));
+        Texture reflectionsTileset = TextureLoader.loadTexture(REFLECTIONS_TILESET_PATH, "LiveBackground");
 
         Array<TextureRegion> frames = new Array<>();
         for (int i = 0; i < 4; i++) {
@@ -49,11 +50,11 @@ public class LiveBackground extends Group implements Disposable {
         smallReflectionAnimation = new Animation<>(0.15f, frames, Animation.PlayMode.LOOP);
         frames.clear();
 
-        backgroundImage = new Image(new Texture(BACKGROUND_IMAGE_PATH));
+        backgroundImage = new Image(TextureLoader.loadTexture( BACKGROUND_IMAGE_PATH, "LiveBackground"));
         bigReflectionImage = new Image(getBigReflectionDrawable(0));
         smallReflectionImage = new Image(getSmallReflectionDrawable(0));
 
-        bigCloudImage = new Image(new Texture(BIT_CLOUD_IMAGE_PATH));
+        bigCloudImage = new Image(TextureLoader.loadTexture( BIT_CLOUD_IMAGE_PATH, "LiveBackground"));
 
         backgroundImage.setPosition(0, 0);
         backgroundImage.setSize(SCREEN_WIDTH, SCREEN_HEIGHT);
