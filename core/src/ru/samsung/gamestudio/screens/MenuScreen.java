@@ -5,6 +5,8 @@ import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import ru.samsung.gamestudio.MyGdxGame;
 import ru.samsung.gamestudio.ui.screens.MenuUi;
+import ru.samsung.gamestudio.utils.Level;
+import ru.samsung.gamestudio.utils.LevelManager;
 
 
 public class MenuScreen extends BaseScreen {
@@ -21,18 +23,12 @@ public class MenuScreen extends BaseScreen {
     }
 
     private void updateList() {
-
-        String[] levelsArray = new String[]{
-                "First fight",
-                "Revenge of pit",
-                "The empire strikes",
-                "Attack of stars",
-                "Attack of stars",
-                "Attack of stars",
-                "Attack of stars"
-        };
-
-        menuUi.listView.setItems(levelsArray);
+        String[] levelList = new String[LevelManager.getAllLevels().length];
+        for (int i = 0; i < LevelManager.getAllLevels().length; i++) {
+            Level level = LevelManager.getAllLevels()[i];
+            levelList[i] = level.getName() + (LevelManager.isLevelAvailable(i) ? "" : " (-)");
+        }
+        menuUi.listView.setItems(levelList);
     }
 
     @Override
@@ -57,6 +53,8 @@ public class MenuScreen extends BaseScreen {
     ClickListener onButtonStartClickedListener = new ClickListener() {
         @Override
         public void clicked(InputEvent event, float x, float y) {
+            if (!LevelManager.isLevelAvailable(menuUi.listView.getSelectedIndex())) return;
+            myGdxGame.gameScreen.setLevel(LevelManager.getLevel(menuUi.listView.getSelectedIndex()));
             myGdxGame.setScreen(myGdxGame.gameScreen);
         }
     };
