@@ -16,6 +16,18 @@ public class GameSettings {
     public static final String SKIN_PATH = "skin/skin.json";
     private static final String LOCALIZATION_BUNDLE_PATH = "localization/bundle";
 
+    public static final int PLAYER_LIVES = 3;
+
+    // Physics settings
+
+    public static final float SCALE = 0.014f;
+
+    public static final short FLOOR_BIT = 1;
+    public static final short WALL_BIT = 2;
+    public static final short PLAYER_BIT = 4;
+    public static final short ENEMY_BIT = 8;
+
+
     public static I18NBundle localizationBundle;
 
     static {
