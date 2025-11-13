@@ -1,0 +1,114 @@
+package ru.samsung.gamestudio.world;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.maps.objects.RectangleMapObject;
+import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.physics.box2d.Box2D;
+import com.badlogic.gdx.physics.box2d.World;
+import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.utils.Disposable;
+import ru.samsung.gamestudio.objects.MapObjects;
+import ru.samsung.gamestudio.objects.characters.Enemy;
+import ru.samsung.gamestudio.objects.characters.Player;
+import ru.samsung.gamestudio.objects.wrappers.StaticBlock;
+import ru.samsung.gamestudio.utils.MapManager;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static ru.samsung.gamestudio.game.GameSettings.*;
+import static ru.samsung.gamestudio.objects.MapLayers.*;
+
+public class B2WorldManager implements Disposable {
+
+    public World world;
+
+    public Player player;
+
+    private final ArrayList<Actor> actorsList;
+    private final ArrayList<Disposable> disposablesList;
+
+    private float accumulator;
+    private float tileScale;
+
+    public B2WorldManager() {
+        Box2D.init();
+        world = new World(new Vector2(0, -10), true);
+
+        actorsList = new ArrayList<>();
+        disposablesList = new ArrayList<>();
+    }
+
+    public void buildWorld(MapManager mapManager) {
+        tileScale = mapManager.getTileScale();
+
+        for (
+                RectangleMapObject object :
+                mapManager.getMap().getLayers().get(WALL.getName()).getObjects().getByType(RectangleMapObject.class)
+        ) {
+            Rectangle rect = object.getRectangle();
+            new StaticBlock(world, rect);
+        }
+
+        for (
+                RectangleMapObject object :
+                mapManager.getMap().getLayers().get(FLOOR.getName()).getObjects().getByType(RectangleMapObject.class)
+        ) {
+            Rectangle rect = object.getRectangle();
+            new StaticBlock(world, rect);
+        }
+
+        for (
+                RectangleMapObject object :
+                mapManager.getMap().getLayers().get(ACTOR.getName()).getObjects().getByType(RectangleMapObject.class)
+        ) {
+            Rectangle rect = object.getRectangle();
+
+            if (object.getName().equals(MapObjects.PLAYER.getName())) {
+                player = new Player(world, rect, tileScale);
+            } else if (object.getName().equals(MapObjects.ENEMY.getName())) {
+                Enemy enemy = new Enemy(world, rect, (int) object.getProperties().get("walkLength"), tileScale);
+                actorsList.add(enemy);
+            } else {
+                continue;
+            }
+
+            disposablesList.add(player);
+        }
+
+    }
+
+    public void stepWorld() {
+        float delta = Gdx.graphics.getDeltaTime();
+        accumulator += Math.min(delta, 0.25f);
+
+        if (accumulator >= STEP_TIME) {
+            accumulator -= STEP_TIME;
+            world.step(STEP_TIME, VELOCITY_ITERATIONS, POSITION_ITERATIONS);
+        }
+
+    }
+
+    public List<Actor> getAllActors() {
+        List<Actor> actors = new ArrayList<>();
+        actors.add(player);
+        actors.addAll(actorsList);
+        return actors;
+    }
+
+    public void clearWorld() {
+        world = new World(new Vector2(0, -10), true);
+        player = null;
+        actorsList.clear();
+        dispose();
+    }
+
+    @Override
+    public void dispose() {
+        for (Disposable disposable : disposablesList) {
+            disposable.dispose();
+        }
+        disposablesList.clear();
+    }
+}

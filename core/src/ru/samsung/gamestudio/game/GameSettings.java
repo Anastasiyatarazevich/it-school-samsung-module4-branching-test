@@ -20,13 +20,15 @@ public class GameSettings {
 
     // Physics settings
 
+    public static final float STEP_TIME = 1f / 60f;
+    public static final int VELOCITY_ITERATIONS = 6;
+    public static final int POSITION_ITERATIONS = 6;
     public static final float SCALE = 0.014f;
 
     public static final short FLOOR_BIT = 1;
     public static final short WALL_BIT = 2;
     public static final short PLAYER_BIT = 4;
     public static final short ENEMY_BIT = 8;
-
 
     public static I18NBundle localizationBundle;
 
