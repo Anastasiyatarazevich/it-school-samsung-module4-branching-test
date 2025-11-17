@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.physics.box2d.BodyDef;
 import com.badlogic.gdx.physics.box2d.World;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
@@ -18,16 +19,20 @@ import static ru.samsung.gamestudio.game.GameSettings.SCALE;
 
 public class Enemy extends PhysicalActor implements Disposable {
 
-    private enum State {IDLE, RUNNING, DEAD}
+    private enum State {IDLE, RUNNING}
 
     private Animation<TextureRegion> idleAnimation;
+    private Animation<TextureRegion> runAnimation;
     private TextureRegionDrawable drawable;
 
     private final int walkLength;
+    private final float initialX;
     private final float tileScale;
 
     private float timer;
     private State state;
+    private boolean needToBeSwapped;
+    private boolean moveRightFlag;
 
     public Enemy(World world, Rectangle bounds, int walkLength, float tileScale) {
 
@@ -44,7 +49,11 @@ public class Enemy extends PhysicalActor implements Disposable {
         createAnimations();
         timer = 0;
         state = State.IDLE;
+        moveRightFlag = true;
         setSize(bounds.getWidth() * tileScale, bounds.getHeight() * tileScale);
+
+        initialX = bounds.getX();
+        moveRight();
     }
 
     private void createAnimations() {
@@ -58,22 +67,65 @@ public class Enemy extends PhysicalActor implements Disposable {
         }
 
         idleAnimation = new Animation<>(0.15f, frames, Animation.PlayMode.LOOP);
+        frames.clear();
 
+        for (int i = 0; i < 6; i++) {
+            frames.add(new TextureRegion(texture, i * 34, 30, 34, 30));
+        }
+
+        runAnimation = new Animation<>(0.15f, frames, Animation.PlayMode.LOOP);
     }
 
+    private void setAppropriateDrawable(float delta) {
+        TextureRegion region;
 
-    @Override
-    public void act(float delta) {
-        TextureRegion region = idleAnimation.getKeyFrame(timer, true);
+        switch (state) {
+            case RUNNING: {
+                region = runAnimation.getKeyFrame(timer, true);
+                break;
+            }
+            default:
+                region = idleAnimation.getKeyFrame(timer, true);
+        }
+
+        if (needToBeSwapped == region.isFlipX()) region.flip(true, false);
 
         timer += delta;
         drawable.setRegion(region);
+    }
+
+    private void moveLeft() {
+        getPhysicalObject().getBody().applyForceToCenter(new Vector2(-5f, 0), true);
+        needToBeSwapped = true;
+        state = State.RUNNING;
+    }
+
+    private void moveRight() {
+        getPhysicalObject().getBody().applyForceToCenter(new Vector2(5f, 0), true);
+        needToBeSwapped = false;
+        state = State.RUNNING;
+    }
+
+    @Override
+    public void act(float delta) {
+        setAppropriateDrawable(delta);
+        timer += delta;
 
         setPosition(
                 (getPhysicalObject().getBody().getPosition().x) / SCALE * tileScale - getWidth() / 2,
                 (getPhysicalObject().getBody().getPosition().y) / SCALE * tileScale - getHeight() / 1.5f
         );
 
+        if (walkLength != 0) {
+            if (moveRightFlag) moveRight();
+            else moveLeft();
+
+            if (getPhysicalObject().getBody().getPosition().x / SCALE - initialX > walkLength * 32) {
+                moveRightFlag = false;
+            } else if (getPhysicalObject().getBody().getPosition().x / SCALE - initialX < 0) {
+                moveRightFlag = true;
+            }
+        }
     }
 
     @Override
