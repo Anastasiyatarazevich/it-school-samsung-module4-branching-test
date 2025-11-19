@@ -4,9 +4,10 @@ import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.physics.box2d.BodyDef;
 import com.badlogic.gdx.physics.box2d.World;
 import ru.samsung.gamestudio.game.GameSettings;
+import ru.samsung.gamestudio.objects.Hittable;
 import ru.samsung.gamestudio.objects.PhysicalObject;
 
-public class StaticBlock {
+public class StaticBlock implements Hittable {
 
     private final PhysicalObject physicalObject;
 
@@ -21,4 +22,13 @@ public class StaticBlock {
         return physicalObject;
     }
 
+    @Override
+    public void hit(short hitObjectBits) {
+
+    }
+
+    @Override
+    public void release(short hitObjectBits) {
+
+    }
 }

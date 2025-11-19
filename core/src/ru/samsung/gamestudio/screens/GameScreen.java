@@ -3,19 +3,26 @@ package ru.samsung.gamestudio.screens;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.maps.tiled.renderers.OrthoCachedTiledMapRenderer;
+import com.badlogic.gdx.physics.box2d.Box2DDebugRenderer;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import ru.samsung.gamestudio.MyGdxGame;
+import ru.samsung.gamestudio.game.GameSession;
+import ru.samsung.gamestudio.game.GameState;
 import ru.samsung.gamestudio.ui.components.LiveBackground;
 import ru.samsung.gamestudio.ui.screens.GameUi;
 import ru.samsung.gamestudio.utils.Level;
 import ru.samsung.gamestudio.utils.MapManager;
+import ru.samsung.gamestudio.utils.MemoryManager;
 import ru.samsung.gamestudio.world.B2WorldManager;
+import ru.samsung.gamestudio.world.listeners.OnDamageListener;
+import ru.samsung.gamestudio.world.listeners.OnLoseListener;
+import ru.samsung.gamestudio.world.listeners.OnScoreEarnedListener;
+import ru.samsung.gamestudio.world.listeners.OnWinListener;
 
-import static ru.samsung.gamestudio.game.GameSettings.SCREEN_HEIGHT;
-import static ru.samsung.gamestudio.game.GameSettings.SCREEN_WIDTH;
+import static ru.samsung.gamestudio.game.GameSettings.*;
 
 public class GameScreen extends BaseScreen {
 
@@ -29,6 +36,7 @@ public class GameScreen extends BaseScreen {
     private final Stage backgroundStage;
 
     private final GameUi gameUi;
+    private final GameSession session;
 
     public GameScreen(MyGdxGame myGdxGame) {
         super(myGdxGame);
@@ -39,11 +47,14 @@ public class GameScreen extends BaseScreen {
         backgroundStage = new Stage(viewport2);
 
         b2WorldManager = new B2WorldManager();
+        session = new GameSession();
         gameUi = new GameUi(myGdxGame.skin);
         liveBackground = new LiveBackground();
 
         backgroundStage.addActor(liveBackground);
         hudStage.addActor(gameUi);
+
+        setListeners();
     }
 
     public void setLevel(Level level) {
@@ -85,27 +96,35 @@ public class GameScreen extends BaseScreen {
 
     @Override
     public void handleInput() {
+        if (session.getState() == GameState.PLAYING) {
+            if (Gdx.input.isKeyPressed(Input.Keys.UP)
+                    || gameUi.mobileController != null && gameUi.mobileController.upButton.isPressed()) {
+                b2WorldManager.player.moveUp();
+            }
+            if (Gdx.input.isKeyPressed(Input.Keys.LEFT)
+                    || gameUi.mobileController != null && gameUi.mobileController.backButton.isPressed()) {
+                b2WorldManager.player.moveLeft();
+            }
+            if (Gdx.input.isKeyPressed(Input.Keys.RIGHT)
+                    || gameUi.mobileController != null && gameUi.mobileController.forwardButton.isPressed()) {
+                b2WorldManager.player.moveRight();
+            }
+            if (Gdx.input.isKeyPressed(Input.Keys.F)
+                    || gameUi.mobileController != null && gameUi.mobileController.attackButton.isPressed()) {
+                b2WorldManager.player.attack();
+            }
+        }
+    }
 
-        if (Gdx.input.isKeyPressed(Input.Keys.UP)
-                || gameUi.mobileController != null && gameUi.mobileController.upButton.isPressed()) {
-            b2WorldManager.player.moveUp();
-        }
-        if (Gdx.input.isKeyPressed(Input.Keys.LEFT)
-                || gameUi.mobileController != null && gameUi.mobileController.backButton.isPressed()) {
-            b2WorldManager.player.moveLeft();
-        }
-        if (Gdx.input.isKeyPressed(Input.Keys.RIGHT)
-                || gameUi.mobileController != null && gameUi.mobileController.forwardButton.isPressed()) {
-            b2WorldManager.player.moveRight();
-        }
-        if (Gdx.input.isKeyPressed(Input.Keys.F)
-                || gameUi.mobileController != null && gameUi.mobileController.attackButton.isPressed()) {
-            b2WorldManager.player.attack();
-        }
-
+    private void setListeners() {
+        b2WorldManager.setOnLoseListener(onLoseListener);
+        b2WorldManager.setOnWinListener(onWinListener);
+        b2WorldManager.setOnCollectCoinListener(onScoreEarnedListener);
+        b2WorldManager.setOnDamageListener(onDamageListener);
     }
 
     private void startGame() {
+        session.startGame();
         loadLevel();
     }
 
@@ -143,4 +162,35 @@ public class GameScreen extends BaseScreen {
         b2WorldManager.dispose();
         super.dispose();
     }
+
+    OnLoseListener onLoseListener = new OnLoseListener() {
+        @Override
+        public void onLose(String loseText) {
+            session.endGame();
+        }
+    };
+
+    OnWinListener onWinListener = new OnWinListener() {
+        @Override
+        public void onWin() {
+            System.out.println("You've passed this level");
+            session.endGame();
+            MemoryManager.saveLevelState(level.getName(), true);
+        }
+    };
+
+    OnScoreEarnedListener onScoreEarnedListener = new OnScoreEarnedListener() {
+        @Override
+        public void onScoreEarned(int scoreValue) {
+            System.out.println("Score earned: " + scoreValue);
+            session.addScore(scoreValue);
+        }
+    };
+
+    OnDamageListener onDamageListener = new OnDamageListener() {
+        @Override
+        public void onDamage(int leftLives) {
+            System.out.println("Lives left: " + leftLives);
+        }
+    };
 }

@@ -63,6 +63,26 @@ public class PhysicalObject {
             return this;
         }
 
+        public PhysicalObjectBuilder addEdgeFixture(float vx1, float vy1, float vx2, float vy2, short categoryBits) {
+            FixtureDef fixtureDef = new FixtureDef();
+            EdgeShape edgeShape = new EdgeShape();
+            edgeShape.set(vx1 * SCALE, vy1 * SCALE, vx2 * SCALE, vy2 * SCALE);
+            fixtureDef.filter.categoryBits = categoryBits;
+            fixtureDef.shape = edgeShape;
+            Fixture fixture = body.createFixture(fixtureDef);
+            fixture.setSensor(true);
+            fixturesList.add(fixture);
+            edgeShape.dispose();
+            return this;
+        }
+
+        public PhysicalObjectBuilder setBodyAsSensor() {
+            for (Fixture fixture : fixturesList) {
+                fixture.setSensor(true);
+            }
+            return this;
+        }
+
         public PhysicalObject build(Object objectHolder) {
             return new PhysicalObject(body, fixturesList, objectHolder);
         }

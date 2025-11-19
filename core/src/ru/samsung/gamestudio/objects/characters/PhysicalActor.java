@@ -1,9 +1,10 @@
 package ru.samsung.gamestudio.objects.characters;
 
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import ru.samsung.gamestudio.objects.Hittable;
 import ru.samsung.gamestudio.objects.PhysicalObject;
 
-public class PhysicalActor extends Image {
+public class PhysicalActor extends Image implements Hittable {
 
     private PhysicalObject physicalObject;
 
@@ -13,6 +14,14 @@ public class PhysicalActor extends Image {
 
     protected PhysicalObject getPhysicalObject() {
         return physicalObject;
+    }
+
+    @Override
+    public void hit(short hitObjectBits) {
+    }
+
+    @Override
+    public void release(short hitObjectBits) {
     }
 
 }
