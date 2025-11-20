@@ -3,10 +3,12 @@ package ru.samsung.gamestudio.screens;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.maps.tiled.renderers.OrthoCachedTiledMapRenderer;
-import com.badlogic.gdx.physics.box2d.Box2DDebugRenderer;
 import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.ScreenUtils;
+import com.badlogic.gdx.utils.TimeUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import ru.samsung.gamestudio.MyGdxGame;
 import ru.samsung.gamestudio.game.GameSession;
@@ -14,12 +16,12 @@ import ru.samsung.gamestudio.game.GameState;
 import ru.samsung.gamestudio.ui.components.LiveBackground;
 import ru.samsung.gamestudio.ui.screens.GameUi;
 import ru.samsung.gamestudio.utils.Level;
-import ru.samsung.gamestudio.utils.MapManager;
 import ru.samsung.gamestudio.utils.MemoryManager;
 import ru.samsung.gamestudio.world.B2WorldManager;
+import ru.samsung.gamestudio.utils.MapManager;
+import ru.samsung.gamestudio.world.listeners.OnScoreEarnedListener;
 import ru.samsung.gamestudio.world.listeners.OnDamageListener;
 import ru.samsung.gamestudio.world.listeners.OnLoseListener;
-import ru.samsung.gamestudio.world.listeners.OnScoreEarnedListener;
 import ru.samsung.gamestudio.world.listeners.OnWinListener;
 
 import static ru.samsung.gamestudio.game.GameSettings.*;
@@ -31,10 +33,10 @@ public class GameScreen extends BaseScreen {
     private OrthoCachedTiledMapRenderer mapRenderer;
     private Level level;
 
-    private final LiveBackground liveBackground;
     private final Stage hudStage;
     private final Stage backgroundStage;
 
+    private final LiveBackground liveBackground;
     private final GameUi gameUi;
     private final GameSession session;
 
@@ -69,6 +71,7 @@ public class GameScreen extends BaseScreen {
 
     @Override
     public void render(float delta) {
+
         b2WorldManager.stepWorld();
         myGdxGame.camera.update();
 
@@ -121,10 +124,19 @@ public class GameScreen extends BaseScreen {
         b2WorldManager.setOnWinListener(onWinListener);
         b2WorldManager.setOnCollectCoinListener(onScoreEarnedListener);
         b2WorldManager.setOnDamageListener(onDamageListener);
+
+        gameUi.loseDialog.homeButton.addListener(onButtonHomeClicked);
+        gameUi.winDialog.homeButton.addListener(onButtonHomeClicked);
+        gameUi.loseDialog.restartButton.addListener(onButtonRestartClicked);
+        gameUi.pauseDialog.homeButton.addListener(onButtonHomeClicked);
+        gameUi.pauseDialog.resumeButton.addListener(onButtonResumeClicked);
+        gameUi.hudUi.pauseButton.addListener(onButtonPauseClicked);
     }
 
     private void startGame() {
         session.startGame();
+        gameUi.hideDialogs();
+        gameUi.hudUi.clearHud();
         loadLevel();
     }
 
@@ -149,6 +161,11 @@ public class GameScreen extends BaseScreen {
         b2WorldManager.clearWorld();
     }
 
+    private void exitLevel() {
+        clearLevel();
+        myGdxGame.setScreen(myGdxGame.menuScreen);
+    }
+
     @Override
     public void hide() {
         myGdxGame.camera.position.x = SCREEN_WIDTH / 2f;
@@ -158,14 +175,17 @@ public class GameScreen extends BaseScreen {
     public void dispose() {
         mapManager.dispose();
         mapRenderer.dispose();
+        hudStage.dispose();
         baseStage.dispose();
         b2WorldManager.dispose();
+        liveBackground.dispose();
         super.dispose();
     }
 
     OnLoseListener onLoseListener = new OnLoseListener() {
         @Override
         public void onLose(String loseText) {
+            gameUi.showLoseDialog(loseText);
             session.endGame();
         }
     };
@@ -173,7 +193,7 @@ public class GameScreen extends BaseScreen {
     OnWinListener onWinListener = new OnWinListener() {
         @Override
         public void onWin() {
-            System.out.println("You've passed this level");
+            gameUi.showWinDialog(TimeUtils.millis() - session.getSessionStartTime(), session.getScore());
             session.endGame();
             MemoryManager.saveLevelState(level.getName(), true);
         }
@@ -182,15 +202,48 @@ public class GameScreen extends BaseScreen {
     OnScoreEarnedListener onScoreEarnedListener = new OnScoreEarnedListener() {
         @Override
         public void onScoreEarned(int scoreValue) {
-            System.out.println("Score earned: " + scoreValue);
             session.addScore(scoreValue);
+            gameUi.hudUi.setScore(session.getScore());
         }
     };
 
     OnDamageListener onDamageListener = new OnDamageListener() {
         @Override
         public void onDamage(int leftLives) {
-            System.out.println("Lives left: " + leftLives);
+            gameUi.hudUi.setLeftLives(leftLives);
         }
     };
+
+    ClickListener onButtonHomeClicked = new ClickListener() {
+        @Override
+        public void clicked(InputEvent event, float x, float y) {
+            exitLevel();
+        }
+    };
+
+    ClickListener onButtonRestartClicked = new ClickListener() {
+        @Override
+        public void clicked(InputEvent event, float x, float y) {
+            clearLevel();
+            startGame();
+        }
+    };
+
+    ClickListener onButtonPauseClicked = new ClickListener() {
+        @Override
+        public void clicked(InputEvent event, float x, float y) {
+            gameUi.showPauseDialog();
+            session.pauseGame();
+        }
+    };
+
+    ClickListener onButtonResumeClicked = new ClickListener() {
+        @Override
+        public void clicked(InputEvent event, float x, float y) {
+            gameUi.hideDialogs();
+            session.resumeGame();
+        }
+    };
+
+
 }

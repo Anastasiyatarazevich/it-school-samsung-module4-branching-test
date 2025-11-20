@@ -10,10 +10,8 @@ import com.badlogic.gdx.physics.box2d.World;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.utils.Disposable;
 import ru.samsung.gamestudio.objects.MapObjects;
-import ru.samsung.gamestudio.objects.characters.Coin;
-import ru.samsung.gamestudio.objects.characters.Enemy;
-import ru.samsung.gamestudio.objects.characters.FinishLine;
-import ru.samsung.gamestudio.objects.characters.Player;
+import ru.samsung.gamestudio.objects.characters.*;
+import ru.samsung.gamestudio.objects.wrappers.Ladder;
 import ru.samsung.gamestudio.objects.wrappers.PitBlock;
 import ru.samsung.gamestudio.objects.wrappers.StaticBlock;
 import ru.samsung.gamestudio.utils.MapManager;
@@ -46,7 +44,6 @@ public class B2WorldManager implements Disposable {
     public B2WorldManager() {
         Box2D.init();
         world = new World(new Vector2(0, -10), true);
-        world.setContactListener(new ContactManager());
 
         actorsList = new ArrayList<>();
         disposablesList = new ArrayList<>();
@@ -112,9 +109,17 @@ public class B2WorldManager implements Disposable {
                 Coin coin = new Coin(world, rect, onScoreEarnedListener, onRemoveBodyListener, tileScale);
                 actorsList.add(coin);
                 disposablesList.add(coin);
+            } else if (object.getName().equals(MapObjects.LADDER.getName())) {
+                new Ladder(world, rect);
+            } else if (object.getName().equals(MapObjects.BONUS.getName())) {
+                BonusBlock bonusBlock = new BonusBlock(world, rect, onRemoveBodyListener, onScoreEarnedListener, tileScale);
+                actorsList.add(bonusBlock);
+                disposablesList.add(bonusBlock);
             }
 
         }
+
+        world.setContactListener(new ContactManager());
     }
 
     public void stepWorld() {

@@ -18,7 +18,6 @@ import ru.samsung.gamestudio.world.listeners.OnLoseListener;
 import ru.samsung.gamestudio.world.listeners.OnScoreEarnedListener;
 
 import static ru.samsung.gamestudio.game.GameSettings.*;
-import static ru.samsung.gamestudio.game.GameSettings.PLAYER_FEET_BIT;
 
 public class Player extends PhysicalActor implements Disposable {
 
@@ -39,6 +38,7 @@ public class Player extends PhysicalActor implements Disposable {
     private int leftLives;
     private boolean needToBeSwapped;
     private boolean hasTouchedFloor;
+    private boolean onLadder;
 
     private final OnLoseListener onLoseListener;
     private final OnDamageListener onDamageListener;
@@ -61,6 +61,7 @@ public class Player extends PhysicalActor implements Disposable {
                 new PhysicalObject.PhysicalObjectBuilder(world, BodyDef.BodyType.DynamicBody)
                         .addCircularFixture(bounds.getHeight() / 2, PLAYER_BIT)
                         .addEdgeFixture(-bounds.getWidth() / 4, -(bounds.getHeight() / 2), (bounds.getWidth() / 4), -(bounds.getHeight() / 2), PLAYER_FEET_BIT)
+                        .addEdgeFixture(-bounds.getWidth() / 8, (bounds.getHeight() / 2), (bounds.getWidth() / 8), (bounds.getHeight() / 2), PLAYER_HEAD_BIT)
                         .setInitialPosition(bounds.x + bounds.getWidth() / 2, bounds.y + bounds.getHeight() / 2)
                         .build(this)
         );
@@ -71,6 +72,7 @@ public class Player extends PhysicalActor implements Disposable {
         leftLives = PLAYER_LIVES;
         setSize(bounds.getWidth() * 2 * tileScale, bounds.getHeight() * tileScale);
         hasTouchedFloor = false;
+        onLadder = false;
     }
 
     private void createAnimations() {
@@ -162,7 +164,7 @@ public class Player extends PhysicalActor implements Disposable {
                 || state == State.GETTING_DAMAGE && !gettingDamageAnimation.isAnimationFinished(timer)
                 || state == State.DEAD) return;
 
-        getPhysicalObject().getBody().applyForceToCenter(new Vector2(-10f, 0), true);
+        getPhysicalObject().getBody().applyForceToCenter(new Vector2(-6f, 0), true);
 
         needToBeSwapped = true;
         state = State.RUNNING;
@@ -180,16 +182,26 @@ public class Player extends PhysicalActor implements Disposable {
     }
 
     public void moveUp() {
-        if (!hasTouchedFloor || state == State.JUMPING && jumpAnimation.isAnimationFinished(timer)
-                || state == State.DEAD) return;
+        if (onLadder) {
+            getPhysicalObject().getBody().setLinearVelocity(
+                    getPhysicalObject().getBody().getLinearVelocity().x, 2.5f
+            );
+            return;
+        }
+
+        if (!hasTouchedFloor
+                || state == State.JUMPING && jumpAnimation.isAnimationFinished(timer)
+                || state == State.DEAD) {
+            return;
+        }
 
         getPhysicalObject().getBody().setLinearVelocity(
                 new Vector2(getPhysicalObject().getBody().getLinearVelocity().x, 5f)
         );
 
         state = State.JUMPING;
-        timer = 0;
         hasTouchedFloor = false;
+        timer = 0;
     }
 
     public void attack() {
@@ -242,13 +254,21 @@ public class Player extends PhysicalActor implements Disposable {
             } else {
                 onScoreEarnedListener.onScoreEarned(KILLED_ENEMY_VALUE);
             }
-        } else if (hitObjectBits == (PLAYER_FEET_BIT | FLOOR_BIT)) {
+        } else if (
+                hitObjectBits == (PLAYER_FEET_BIT | FLOOR_BIT)
+                        || hitObjectBits == (PLAYER_FEET_BIT | BONUS_BIT)
+        ) {
             hasTouchedFloor = true;
+        } else if (hitObjectBits == LADDER_BIT) {
+            onLadder = true;
         }
     }
 
     @Override
     public void release(short hitObjectBits) {
+        if (hitObjectBits == LADDER_BIT) {
+            onLadder = false;
+        }
     }
 
     @Override
