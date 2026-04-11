@@ -8,7 +8,6 @@ import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import com.badlogic.gdx.utils.Array;
-import com.badlogic.gdx.utils.Disposable;
 
 import static ru.samsung.gamestudio.game.GameResources.*;
 import static ru.samsung.gamestudio.game.GameSettings.SCREEN_HEIGHT;
@@ -16,7 +15,7 @@ import static ru.samsung.gamestudio.game.GameSettings.SCREEN_WIDTH;
 
 import ru.samsung.gamestudio.utils.TextureLoader;
 
-public class LiveBackground extends Group implements Disposable {
+public class LiveBackground extends Group {
 
     private final Image backgroundImage;
     private final Image smallReflectionImage;
@@ -121,7 +120,6 @@ public class LiveBackground extends Group implements Disposable {
         cloudX2 = cloudX1 + SCREEN_WIDTH;
     }
 
-    @Override
     public void dispose() {
         smallReflectionAnimation.getKeyFrame(0).getTexture().dispose();
         bigReflectionAnimation.getKeyFrame(0).getTexture().dispose();
