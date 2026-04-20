@@ -39,7 +39,7 @@ public abstract class BaseScreen extends ScreenAdapter {
         render(delta, true);
     }
 
-    void render(float delta, boolean clearScreen) {
+    public void render(float delta, boolean clearScreen) {
         if (clearScreen) ScreenUtils.clear(Color.GRAY);
         baseStage.act(delta);
         baseStage.draw();
