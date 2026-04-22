@@ -33,10 +33,10 @@ public class GameScreen extends BaseScreen {
     public GameScreen(MyGdxGame myGdxGame) {
         super(myGdxGame);
 
-        FitViewport viewport2 = new FitViewport(SCREEN_WIDTH, SCREEN_HEIGHT);
-        viewport2.setScreenBounds(0, 0, (int) SCREEN_WIDTH, (int) SCREEN_HEIGHT);
-        hudStage = new Stage(viewport2);
-        backgroundStage = new Stage(viewport2);
+        FitViewport gameUiViewport = new FitViewport(SCREEN_WIDTH, SCREEN_HEIGHT);
+        gameUiViewport.setScreenBounds(0, 0, (int) SCREEN_WIDTH, (int) SCREEN_HEIGHT);
+        hudStage = new Stage(gameUiViewport);
+        backgroundStage = new Stage(gameUiViewport);
 
         b2WorldManager = new B2WorldManager();
         gameUi = new GameUi(myGdxGame.skin);
